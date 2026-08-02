@@ -1,10 +1,10 @@
 # Paper Cutout Remotion · 纸片风分层动画
 
-把一份分镜脚本变成**纸片分层风格**的视频：背景、主角、配角、前景分别做成独立 PNG 素材，每一层按不同节奏运动，靠前后遮挡制造纵深立体感。
+Agent skill : 把一份分镜脚本变成**纸片分层风格**的视频：背景、主角、配角、前景分别做成独立 PNG 素材，每一层按不同节奏运动，靠前后遮挡制造纵深立体感。
 
 > 真正的纸片动画，核心不是生成一张漂亮的图，而是让每一张图都承担明确的叙事位置。
 
----
+***
 
 ## 这是什么
 
@@ -17,27 +17,31 @@
 
 **已验证案例**：
 
-| 案例 | 时长 | 场景 | 角色 | 风格 |
-|---|---|---|---|---|
-| 静夜思（李白） | 62s | 6 | 李白×3 姿态 | 冷蓝夜色·思乡静谧 |
-| 念奴娇·赤壁怀古（苏轼） | 104s | 8 | 周瑜×2 / 小乔 / 苏东坡 | 赭红青灰·怀古磅礴 |
+| 案例           | 时长   | 场景 | 角色              | 风格        |
+| ------------ | ---- | -- | --------------- | --------- |
+| 静夜思（李白）      | 62s  | 6  | 李白×3 姿态         | 冷蓝夜色·思乡静谧 |
+| 念奴娇·赤壁怀古（苏轼） | 104s | 8  | 周瑜×2 / 小乔 / 苏东坡 | 赭红青灰·怀古磅礴 |
 
-成品位于 `D:/video-spec-builder-main/videos/jingyesi-paper/` 和 `videos/chibi-huaigu/`。
+成品案例：
+<https://www.bilibili.com/video/BV1uagX6tEUk/?vd_source=86926e418c83af75f6850b5546388a79>
 
----
+<https://www.bilibili.com/video/BV1akKF6KEw9/?vd_source=86926e418c83af75f6850b5546388a79>
+
+![](ScreenShot_2026-08-03_002424_279.png)
+
+***
 
 ## 怎样配置使用
 
 首先需要安装好 apiz cli , 这是能够利用生图能力和配音能力，利用世界最好的模型生成图片和配音。
-https://apiz.ai/#/  ，然后需要安装好 remotion。
+<https://apiz.ai/#/>  ，然后需要安装好 remotion。
 
-配置好，就可以开始使用了。在codex,claude code, workbuddy:
+配置好，就可以开始使用了。
+在codex,claude code, workbuddy:
+
 ❯ paper-cutout-remotion skill 制作： 制作一个纸片风分层动画视频：  苏东坡 赤壁怀古
 
-
-
----
-
+***
 
 ## 核心原理：为什么必须"分层"
 
@@ -59,7 +63,7 @@ https://apiz.ai/#/  ，然后需要安装好 remotion。
 
 **立体感来自遮挡关系，不是 3D。** 前景故意挡住主体的边缘，观众的大脑会自动脑补出空间前后。这是纸片风的灵魂——详见 [`references/layering.md`](references/layering.md)。
 
----
+***
 
 ## 工具链
 
@@ -84,20 +88,21 @@ https://apiz.ai/#/  ，然后需要安装好 remotion。
                 └─ scenes.tsx + Root.tsx
 ```
 
-| 工具 | 职责 | 必需 |
-|---|---|---|
-| **apiz CLI** | 生成图片（背景底板 + 角色）、TTS 配音 | ✅ 核心 |
-| **Python + Pillow + NumPy** | 绿幕抠图、拆素材表 | ✅ 核心 |
-| **MiniMax** | 中文旁白配音（apiz speak 优先） | ✅ 核心 |
-| **Remotion 4 + React 19** | 控制图层/动画/字幕、渲染 MP4 | ✅ 核心 |
-| **FFmpeg / ffprobe** | 检查时长、抽帧验收 | 推荐 |
+| 工具                          | 职责                     | 必需   |
+| --------------------------- | ---------------------- | ---- |
+| **apiz CLI**                | 生成图片（背景底板 + 角色）、TTS 配音 | ✅ 核心 |
+| **Python + Pillow + NumPy** | 绿幕抠图、拆素材表              | ✅ 核心 |
+| **MiniMax**                 | 中文旁白配音（apiz speak 优先）  | ✅ 核心 |
+| **Remotion 4 + React 19**   | 控制图层/动画/字幕、渲染 MP4      | ✅ 核心 |
+| **FFmpeg / ffprobe**        | 检查时长、抽帧验收              | 推荐   |
 
 **前置条件**：
+
 - 安装 apiz CLI 并配置 API key（`apiz auth login`）
 - Node.js + Python（Pillow、NumPy、PyYAML）
 - 本机已装 Chrome（渲染用，避免下载 113MB 的 Headless Shell）
 
----
+***
 
 ## 快速开始（5 步）
 
@@ -160,7 +165,7 @@ npx remotion still Episode out/check.png --frame=300   # 抽帧验收
 npx remotion render Episode out/my-video.mp4   # 渲染 MP4（⚠️ 一次只跑一个）
 ```
 
----
+***
 
 ## 目录结构
 
@@ -193,7 +198,7 @@ paper-cutout-remotion/
 
 **🔑 关键纪律**：🔒 锁定文件不要改视觉参数（保证不同视频风格一致），✏️ 只改 Root.tsx 和 scenes.tsx。
 
----
+***
 
 ## 关键概念速查
 
@@ -215,13 +220,14 @@ paper-cutout-remotion/
 
 ### ⚠️ 坐标公式（最易犯的错）
 
-`y` 是脚底位置，人物显示高度 = `width × (图片高/宽比)`。竖长条人物（高/宽常 2~2.5）很容易头顶超出 1080 画布：
+`y` 是脚底位置，人物显示高度 = `width × (图片高/宽比)`。竖长条人物（高/宽常 2\~2.5）很容易头顶超出 1080 画布：
 
 ```
 width × 高宽比 ≤ y - 60     （留 60px 头顶余量）
 ```
 
 设坐标前先用 Python 量真实尺寸：
+
 ```python
 from PIL import Image
 w, h = Image.open('layers/角色.png').size   # trim 后的尺寸
@@ -229,34 +235,34 @@ ratio = h / w
 max_width = (1030 - 60) / ratio             # y=1030 时的最大 width
 ```
 
-### frames_source vs frames_playback（第二易犯的错）
+### frames\_source vs frames\_playback（第二易犯的错）
 
 `gen_tts.py` 产出的 `timeline.json` 有两个字段：
 
-| 字段 | 含义 | 何时用 |
-|---|---|---|
-| `frames_source` | `ceil(音频秒×30)+15`，原速实际帧数 | **音频原速播放时**（默认，古诗词推荐） |
+| 字段                | 含义                                 | 何时用                           |
+| ----------------- | ---------------------------------- | ----------------------------- |
+| `frames_source`   | `ceil(音频秒×30)+15`，原速实际帧数           | **音频原速播放时**（默认，古诗词推荐）         |
 | `frames_playback` | `ceil(frames_source/1.2)`，1.2x 加速后 | 仅当音频挂了 `playbackRate={1.2}` 时 |
 
 **用错会导致旁白没说完就被切场。** 详见 SKILL.md「常见坑」。
 
 ### roleMotion 三档
 
-| 档位 | 移动距离 | 入场缩放 | 用途 |
-|---|---|---|---|
-| `primary` | 78px | 0.86→1 | 主角，最大最有分量 |
-| `secondary` | 58px | 0.90→1 | 配角，错峰补充 |
-| `tertiary` | 38px | 0.95→1 | 后排，避免抢戏 |
+| 档位          | 移动距离 | 入场缩放   | 用途        |
+| ----------- | ---- | ------ | --------- |
+| `primary`   | 78px | 0.86→1 | 主角，最大最有分量 |
+| `secondary` | 58px | 0.90→1 | 配角，错峰补充   |
+| `tertiary`  | 38px | 0.95→1 | 后排，避免抢戏   |
 
----
+***
 
 ## FAQ
 
 **Q: 为什么用绿幕抠图而不是 rembg？**
 A: 纸片风要求边缘"脆"。绿幕 chroma key 边界最干净、不依赖 170MB 模型。实测 apiz（nano-banana-pro）对"纯绿背景"服从度极高，抠图绿残留 **0.00%**。代价是提示词必须强制纯绿背景——脚本已自动追加此约束。
 
-**Q: 为什么渲染前要 `Config.setConcurrency(2)`？**
-A: 实测踩过的坑——默认高并发 + 同时跑多个 render 会导致 Windows temp 目录竞争，音频混合（audio-mixing）失败。模板已配好。⚠️ **绝对不要同时跑多个 `remotion render`**。
+**Q: 为什么渲染前要** **`Config.setConcurrency(2)`？**
+A: 实测踩过的坑——默认高并发 + 同时跑多个 render 会导致 Windows temp 目录竞争，音频混合（audio-mixing）失败。模板已配好。⚠️ **绝对不要同时跑多个** **`remotion render`**。
 
 **Q: 为什么用本机 Chrome 而不是下载 Headless Shell？**
 A: Remotion 用真实 Chrome 逐帧渲染网页截图（保真）。国内网络下载 113MB 的 Headless Shell 经常超时。模板的 `remotion.config.ts` 自动检测本机 Chrome，跳过下载。两者渲染等价。
@@ -270,7 +276,7 @@ A: 能。`gen_plates.py` / `gen_characters.py` 都有 `--model` 参数。apiz �
 **Q: 角色素材抠出来后比例不对（比如特别宽）怎么办？**
 A: 先用 Python 检查 `Image.open(path).size` 的真实高宽比。如果异常宽（< 1.2），可能是生图时把环境/道具画进了人物图。按配角逻辑调小 width，或用更严格的提示词重新生成（强化"只画人物本体，无场景"）。
 
----
+***
 
 ## 进一步阅读
 
@@ -279,11 +285,11 @@ A: 先用 Python 检查 `Image.open(path).size` 的真实高宽比。如果异�
 - **四层方法论**：[`references/layering.md`](references/layering.md) — 纸片风灵魂，必读
 - **提示词配方**：[`references/prompt-recipes.md`](references/prompt-recipes.md)
 - **实例工程**：`videos/jingyesi-paper/`（静夜思）、`videos/chibi-huaigu/`（赤壁怀古）
-- **灵感来源**：https://waytoagi.feishu.cn/wiki/PDZtwSjt2iycuok37Ptckjgbnnd
+- **灵感来源**：<https://waytoagi.feishu.cn/wiki/PDZtwSjt2iycuok37Ptckjgbnnd>
 
----
+***
 
 ## 适用范围
 
 只要画面能拆成"背景、主角、配角、前景"，就能用这套流程。不限于古诗——历史叙事、知识科普、商业故事、人物关系、城市发展都适用。真正让纸片动画有层次的，不是多生成几张图，而是让每张图都承担明确的叙事位置。
-参考：https://x.com/vbjby3/article/2076530524110369070
+参考：<https://x.com/vbjby3/article/2076530524110369070>
