@@ -81,26 +81,34 @@ Agent skill : 把一份分镜脚本变成**纸片分层风格**的视频：背�
         │       Python 绿幕抠图 + 拆独立 PNG
         │       └─ split_sheet_green.py  ★核心
         │
-        ├─→ MiniMax TTS 生成【旁白配音】
-        │       └─ gen_tts.py (apiz speak / 直连 fallback)
+        ├─→ 旁白 TTS 生成【配音】（三级兜底：apiz → minimaxi → edge-tts）
+        │       └─ gen_tts.py
         │
         └─→ Remotion (React) 控制图层/动画/字幕 → 渲染 MP4
                 └─ scenes.tsx + Root.tsx
 ```
 
-| 工具                          | 职责                     | 必需   |
-| --------------------------- | ---------------------- | ---- |
-| **apiz CLI**                | 生成图片（背景底板 + 角色）、TTS 配音 | ✅ 核心 |
-| **Python + Pillow + NumPy** | 绿幕抠图、拆素材表              | ✅ 核心 |
-| **MiniMax**                 | 中文旁白配音（apiz speak 优先）  | ✅ 核心 |
-| **Remotion 4 + React 19**   | 控制图层/动画/字幕、渲染 MP4      | ✅ 核心 |
-| **FFmpeg / ffprobe**        | 检查时长、抽帧验收              | 推荐   |
+| 工具                          | 职责                                       | 必需                              |
+| --------------------------- | ---------------------------------------- | ------------------------------- |
+| **apiz CLI**                | 生成图片（背景底板 + 角色）、TTS 配音               | ✅ 核心                            |
+| **Python + Pillow + NumPy** | 绿幕抠图、拆素材表                              | ✅ 核心                            |
+| **MiniMax TTS**             | 中文旁白配音（apiz speak 优先，minimaxi 直连为辅）    | 可选 — 无 KEY 时自动 fallback edge-tts |
+| **edge-tts**                | 微软免费 TTS 兜底（无 minimaxi KEY 时自动启用）       | `pip install edge-tts`（强烈推荐）    |
+| **Remotion 4 + React 19**   | 控制图层/动画/字幕、渲染 MP4                       | ✅ 核心                            |
+| **FFmpeg / ffprobe**        | 检查时长、抽帧验收                              | 推荐                              |
+
+**配音三级兜底**（`gen_tts.py` 内部自动切换，控制台会打印用了哪条路径）：
+1. **apiz speak** — 统一鉴权，优先尝试（需 apiz 余额）
+2. **minimaxi 直连** — `.env` 配 `minimaxi=KEY` 时使用
+3. **edge-tts 兜底** — 微软免费 TTS，无 KEY/无余额也能跑（`pip install edge-tts`）
 
 **前置条件**：
 
 - 安装 apiz CLI 并配置 API key（`apiz auth login`）
 - Node.js + Python（Pillow、NumPy、PyYAML）
+- `pip install edge-tts`（强烈推荐 — 配音兜底必需,无 minimaxi KEY 时自动启用）
 - 本机已装 Chrome（渲染用，避免下载 113MB 的 Headless Shell）
+- **可选**：`.env` 配 `minimaxi=KEY`（无 KEY 时 edge-tts 自动接管）
 
 ***
 

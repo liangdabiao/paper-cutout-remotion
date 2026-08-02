@@ -133,8 +133,11 @@ python scripts/gen_tts.py narration.yaml --out-dir public/audio/narration
 ```
 
 产出 `s01.mp3 s02.mp3 ...` + `timeline.json`（含 `frames_playback`）。
-- 优先 apiz speak（统一鉴权，内置下载）
-- 失败 fallback 直连 `api.minimaxi.com/v1/t2a_v2`（从 `.env` 读 `minimaxi=KEY`）
+- **三级兜底**：
+  1. 优先 apiz speak（统一鉴权，内置下载，需 apiz 余额）
+  2. apiz 失败 → 直连 `api.minimaxi.com/v1/t2a_v2`（从 `.env` 读 `minimaxi=KEY`）
+  3. **minimaxi 不可用（无 KEY 或 API 失败）→ 自动 fallback 到 edge-tts**（微软免费 TTS，无需 key/余额，需 `pip install edge-tts`）
+- **所以 .env 没有 minimaxi 也能跑**——脚本会自动用 edge-tts，不会硬失败。控制台会打印 `生成完成 (apiz / minimaxi / edge)` 告诉你用了哪条路径。
 
 用 timeline.json 的 `frames_playback` **回写 Root.tsx 的 SCENES 表 frames**，并在每场 Sequence 里挂 `<Audio src={staticFile('audio/narration/sNN.mp3')} />`。
 
@@ -228,7 +231,8 @@ python -c "from PIL import Image; Image.open('out/check-s1.png').convert('RGB').
 - **绿幕不纯**（有渐变/阴影）→ 抠图绿残留。提示词强化 "pure flat solid green, no gradient, no shadow on background"，或调大 `EDGE_FEATHER`。
 - **apiz 错误是单行 `Error:` 非 JSON**，returncode≠0 时 `lib_apiz._run_apiz` 直接抛 stderr。
 - **model 名不一致**：apiz speak 用 `speech-2.8-hd`，直连 minimaxi API 用 `speech-02-hd`。两个脚本已分别用对的名字。
-- **apiz 余额不足**（实测可能很低）→ gen_tts 自动 fallback 直连；gen_plates/gen_characters 失败需充值，或换其他绘图模型。
+- **apiz 余额不足**（实测可能很低）→ gen_tts 自动 fallback 直连 minimaxi；直连也失败 → 自动 fallback 到 **edge-tts**（微软免费 TTS，无需 key/余额，需 `pip install edge-tts`）。gen_plates/gen_characters 失败需充值，或换其他绘图模型。
+- **`.env` 没有 `minimaxi=KEY` 也能跑配音**：gen_tts.py 检测不到 KEY 时自动跳过 minimaxi 直连，**直接用 edge-tts 兜底**（`female-shaonv` 等 MiniMax voice 名通过内置 `MINIMAX_TO_EDGE_VOICE` 映射到 `zh-CN-XiaoxiaoNeural` 等 neural voice）。新机器首次使用 `pip install edge-tts` 即可。
 - **`apiz generate --json` 的图片 URL 路径首次需校准**：`lib_apiz.extract_image_url()` 多路径兜底，首次失败时看 `.last_generate.json` 把实际字段加到兜底列表最前。详见 `references/prompt-recipes.md` 末尾。
 - **seed 重复会让漂浮同步**——每个 PaperActor 的 seed 带场景前缀+编号（`s2emp`、`s2maid1`）。
 - **前景 zIndex 必须大于主体**——前景遮挡主体才制造纵深，不是反之。见 `references/layering.md`。

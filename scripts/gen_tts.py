@@ -1,11 +1,16 @@
-"""gen_tts.py — MiniMax 配音（apiz speak 优先，直连 API fallback）
+"""gen_tts.py — 旁白配音（三级兜底：apiz speak → minimaxi 直连 → edge-tts）
 
 纸片风第 8 步：按场景生成旁白 mp3 + timeline.json（含每段时长，供回写 Root.tsx frames）。
 
-双路径设计：
-  1. 优先 apiz speak（统一鉴权，内置下载，model=speech-2.8-hd）
-  2. apiz 失败（余额不足等）→ fallback 到直连 api.minimaxi.com/v1/t2a_v2
-     （复用 poem-video-template 的鉴权：从 .env 读 minimaxi=KEY，model=speech-02-hd）
+三级兜底设计（按优先级）：
+  1. apiz speak（统一鉴权，内置下载，model=speech-2.8-hd）
+  2. apiz 失败 → 直连 api.minimaxi.com/v1/t2a_v2
+     （从 .env 读 minimaxi=KEY，model=speech-02-hd）
+  3. minimaxi 不可用（无 KEY 或 API 失败）→ edge-tts 兜底
+     （微软免费 TTS，无需 key，需 `pip install edge-tts`）
+
+voice 名兼容：narration.yaml 用 MiniMax 风格的 voice（如 female-shaonv），
+edge-tts 兜底时通过 MINIMAX_TO_EDGE_VOICE 映射到对应中文 neural voice。
 
 输入 narration.yaml：
   voice: female-shaonv
@@ -45,8 +50,11 @@ PLAYBACK_RATE = 1.2  # 交付节奏（对齐 sketch-story 系列默认）
 # 路径 2：直连 MiniMax API（fallback）
 # ============================================================================
 
-def find_minimax_key() -> str:
-    """从 .env 读 minimaxi=KEY（和 poem-video-template/gen_tts.py 一致）。"""
+def find_minimax_key() -> str | None:
+    """从 .env 读 minimaxi=KEY（和 poem-video-template/gen_tts.py 一致）。
+
+    找不到时返回 None（不再抛异常），让上层决定是否继续 fallback 到 edge-tts。
+    """
     candidates = [
         Path.cwd() / ".env",
         Path.cwd().parent / ".env",
@@ -58,18 +66,22 @@ def find_minimax_key() -> str:
             m = re.search(r"minimaxi\s*=\s*(\S+)", text)
             if m:
                 return m.group(1)
-    raise RuntimeError(
-        f"找不到 minimaxi=KEY，tried: {[str(p) for p in candidates]}"
-    )
+    return None
 
 
 def call_tts_direct(
     text: str, out_path: Path, voice: str, speed: float,
     model: str = "speech-02-hd",
 ) -> Path:
-    """直连 api.minimaxi.com/v1/t2a_v2（apiz 不可用时的 fallback）。"""
+    """直连 api.minimaxi.com/v1/t2a_v2（apiz 不可用时的 fallback）。
+
+    注意：调用方应先 try find_minimax_key() 判断是否有 KEY，
+    没有时直接跳过本函数、走 edge-tts 兜底。
+    """
     out_path.parent.mkdir(parents=True, exist_ok=True)
     api_key = find_minimax_key()
+    if not api_key:
+        raise RuntimeError("minimaxi=KEY 未配置（.env 缺失或未含 minimaxi=...）")
     payload = json.dumps({
         "model": model,
         "text": text,
@@ -98,6 +110,58 @@ def call_tts_direct(
 
 
 # ============================================================================
+# 路径 3：edge-tts 兜底（微软免费 TTS，无需 key、无需余额）
+# ============================================================================
+
+# MiniMax voice → edge-tts voice 映射（常用 5 个）
+# narration.yaml 用 MiniMax 风格的 voice，edge-tts 兜底时按此表映射。
+# 找不到映射时回退到 zh-CN-XiaoxiaoNeural（最通用的中文女声）。
+MINIMAX_TO_EDGE_VOICE = {
+    "female-shaonv": "zh-CN-XiaoxiaoNeural",   # 少女（最常用）
+    "female-yujie": "zh-CN-XiaoyiNeural",       # 温柔女
+    "female-chengshu": "zh-CN-XiaomengNeural",  # 成熟女
+    "male-qn-jingying": "zh-CN-YunxiNeural",    # 男青年
+    "male-qn-qingse": "zh-CN-YunyangNeural",    # 男青年（沉稳）
+    "presenter_male": "zh-CN-YunxiNeural",
+    "presenter_female": "zh-CN-XiaoxiaoNeural",
+}
+
+
+def call_tts_edge(
+    text: str, out_path: Path, voice: str = "zh-CN-XiaoxiaoNeural", speed: float = 1.0,
+) -> Path:
+    """调 edge-tts（微软免费 TTS）兜底生成 mp3。
+
+    依赖：`pip install edge-tts`
+    优点：免费、无需 key、无需余额、网络通即可。
+    缺点：edge-tts voice 名是 neural 格式（如 zh-CN-XiaoxiaoNeural），
+         和 MiniMax 的 voice 名（female-shaonv）不同，调用方负责映射。
+    """
+    try:
+        import edge_tts  # type: ignore
+    except ImportError:
+        raise RuntimeError(
+            "edge-tts 未安装，请运行 `pip install edge-tts` 后重试。"
+            "edge-tts 是微软免费 TTS 兜底，无 KEY 时的最后一级 fallback。"
+        )
+    import asyncio
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    # speed 0.5~2.0 → edge-tts rate 百分比（"+0%" 为原速）
+    rate_pct = round((speed - 1.0) * 100)
+    rate_str = f"{rate_pct:+d}%"
+
+    async def _gen() -> None:
+        comm = edge_tts.Communicate(text=text, voice=voice, rate=rate_str)
+        await comm.save(str(out_path))
+
+    asyncio.run(_gen())
+    if not out_path.exists() or out_path.stat().st_size < 100:
+        raise RuntimeError(f"edge-tts 失败：{out_path} 未生成或为空")
+    return out_path
+
+
+# ============================================================================
 # 公共：时长测量 + timeline
 # ============================================================================
 
@@ -116,14 +180,50 @@ def ffprobe_duration(path: Path) -> float:
 def gen_tts_with_fallback(
     text: str, out_path: Path, voice: str, speed: float,
 ) -> str:
-    """apiz speak 优先，失败 fallback 直连。返回用了哪条路径。"""
+    """三级兜底：apiz speak → minimaxi 直连 → edge-tts。返回用了哪条路径。
+
+    路径优先级：
+      1. apiz speak（统一鉴权，需 apiz 余额）
+      2. minimaxi 直连（需 .env 配 minimaxi=KEY，余额消耗 MiniMax 账号）
+      3. edge-tts（微软免费 TTS，无需 key/余额，需 pip install edge-tts）
+
+    即便 .env 没有 minimaxi=KEY 也会自动 fallback 到 edge-tts，不会硬失败。
+    """
+    # —— 路径 1：apiz speak ——
     try:
         apiz_speak(text, out_path, voice=voice, speed=speed)
         return "apiz"
     except RuntimeError as e:
-        print(f"  apiz speak 失败 ({e})，fallback 到直连 MiniMax API ...", file=sys.stderr)
-        call_tts_direct(text, out_path, voice, speed)
-        return "direct"
+        print(f"  apiz speak 失败 ({e})", file=sys.stderr)
+
+    # —— 路径 2：直连 minimaxi（仅在 .env 有 KEY 时尝试）——
+    api_key = find_minimax_key()
+    if api_key:
+        try:
+            call_tts_direct(text, out_path, voice, speed)
+            return "minimaxi"
+        except Exception as e:
+            print(f"  minimaxi 直连失败 ({e})", file=sys.stderr)
+    else:
+        print(
+            "  未配置 minimaxi=KEY（.env 缺失或不含 minimaxi=...），跳过 minimaxi 直连",
+            file=sys.stderr,
+        )
+
+    # —— 路径 3：edge-tts 兜底（免费、无需 key）——
+    edge_voice = MINIMAX_TO_EDGE_VOICE.get(voice, "zh-CN-XiaoxiaoNeural")
+    if voice not in MINIMAX_TO_EDGE_VOICE:
+        print(
+            f"  voice '{voice}' 未在 MiniMax→edge 映射表里，"
+            f"edge-tts 兜底用默认 zh-CN-XiaoxiaoNeural",
+            file=sys.stderr,
+        )
+    print(
+        f"  fallback 到 edge-tts (voice={edge_voice}, rate={(speed-1)*100:+.0f}%) ...",
+        file=sys.stderr,
+    )
+    call_tts_edge(text, out_path, edge_voice, speed)
+    return "edge"
 
 
 # ============================================================================
@@ -137,7 +237,7 @@ def load_narration(path: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="MiniMax 旁白配音（apiz speak 优先，直连 fallback）+ 生成 timeline.json",
+        description="旁白配音（三级兜底：apiz speak → minimaxi 直连 → edge-tts）+ 生成 timeline.json",
     )
     parser.add_argument("narration_yaml", help="narration.yaml 路径")
     parser.add_argument(

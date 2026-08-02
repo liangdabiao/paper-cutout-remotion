@@ -1,0 +1,30 @@
+# 念奴娇·赤壁怀古 角色素材清单
+# 用法: python ../../.claude/skills/paper-cutout-remotion/scripts/gen_characters.py assets_spec.yaml public/assets/source/
+
+- name: zhouyu-heroic           # 周瑜·英武（雄姿英发）
+  role: primary
+  prompt: |
+    三国东吴大都督周瑜全身立像，身穿银白色武将战甲，外披红色披风，
+    头戴银盔，身姿挺拔英武，右手按剑柄，身体朝右前方，
+    神情意气风发、自信从容。中国古籍线描与复古纸片拼贴风。
+
+- name: xiaoqiao-elegant        # 小乔·佳人（小乔初嫁了）
+  role: secondary
+  prompt: |
+    三国美人小乔全身立像，身穿淡粉色曳地长裙，外罩轻纱披帛，
+    头戴珠花步摇，身姿婀娜温婉，身体微朝左侧，
+    神情娇美含笑。中国古籍线描与复古纸片拼贴风。
+
+- name: zhouyu-fan              # 周瑜·羽扇纶巾（谈笑间）
+  role: primary
+  prompt: |
+    三国周瑜全身立像，头戴青色纶巾（丝帛头巾），手执白色羽扇，
+    身穿素色文人宽袍，身姿儒雅从容，身体朝右前方，
+    神情谈笑自若、胸有成竹。中国古籍线描与复古纸片拼贴风。
+
+- name: sudongpo-guan           # 苏东坡·怀古者（多情应笑我，早生华发）
+  role: primary
+  prompt: |
+    北宋文豪苏东坡全身立像，长须，头戴东坡巾，身穿白色宽袖长袍，
+    手持酒盏，身姿略带沧桑佝偻，身体朝右前方，
+    神情怅然、若有所思地望向远方。两鬓已有白发。中国古籍线描与复古纸片拼贴风。
